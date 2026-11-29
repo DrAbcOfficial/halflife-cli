@@ -52,10 +52,17 @@ GAME_ARG = "-game"
 # MetaHook.exe on SDL engines), which needs the mod named explicitly. The Sven
 # fast path needs none of this — svencoop.exe defaults to its own mod.
 DESCRIBED_LAUNCH_ARGS = ("-insecure", GAME_ARG)
+# An HLND engine loads this render factory beside hw.dll; its built-in
+# halflife-cli (-hlcli) replaces the MetaHook plugin there.
+HLND_MARKER = "GoldSrcRenderFactory.dll"
 
 
 def is_game_dir(path):
     return bool(path) and os.path.isfile(os.path.join(path, MARKER))
+
+
+def is_hlnd_dir(path):
+    return os.path.isfile(os.path.join(path, HLND_MARKER))
 
 
 def read_config(config_path):
@@ -228,7 +235,8 @@ def resolve_target(explicit=None, appid=None, mod=None):
 
     Sven Co-op (the default app) keeps the fast local chain and needs no
     launcher description: its launcher is <directory>/svencoop.exe and its mod
-    is svencoop.
+    is svencoop. A directory holding the HLND engine (HLND_MARKER) is native:
+    it is launched with -hlcli and publishes under <mod>/halflifecli/.
 
     Every other app is described by MetahookInstallerCLI, which reports the mod
     directory and the launcher alongside the game directory. An explicit
@@ -256,9 +264,10 @@ def resolve_target(explicit=None, appid=None, mod=None):
             directory, source = _resolve_sven_directory()
             if directory is None:
                 return None, source
-            return GameTarget(directory, source=source), None
+            return GameTarget(directory, source=source, native=is_hlnd_dir(directory)), None
         if is_game_dir(value):
-            return GameTarget(os.path.normpath(value), source="--dir"), None
+            directory = os.path.normpath(value)
+            return GameTarget(directory, source="--dir", native=is_hlnd_dir(directory)), None
         return None, "explicit path was given but no %s under %r" % (MARKER, value)
 
     cli = find_installer_cli()

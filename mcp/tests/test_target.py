@@ -67,6 +67,13 @@ class BuildArgvTests(unittest.TestCase):
             [r"D:\Sven Co-op\svencoop.exe", "-windowed", "-novid", "-redirect_fatalerror_to_log",
              *QUERY_ARGS, "+max_queries_sec", "5"], argv)
 
+    def test_native_target_gets_hlcli_exactly_once(self):
+        target = GameTarget(r"D:\Sven Co-op", native=True)
+        argv = build_game_argv(target, ["-HLCLI", "-console"])
+        self.assertEqual(
+            [r"D:\Sven Co-op\svencoop.exe", "-windowed", "-novid", "-redirect_fatalerror_to_log",
+             "-hlcli", *QUERY_ARGS, "-console"], argv)
+
 
 class ModPathTests(unittest.TestCase):
     def test_paths_follow_the_target_mod(self):
@@ -107,6 +114,17 @@ class ResolveTargetTests(unittest.TestCase):
             self.assertEqual((os.path.normpath(d), "svencoop"), (target.directory, target.mod))
             self.assertEqual((), target.launch_args)
             self.assertEqual(os.path.join(d, "svencoop.exe"), target.launcher_path)
+            self.assertFalse(target.native)
+
+    @unittest.skipIf(sys.platform.startswith("linux"), "Linux Sven targets are always native")
+    def test_sven_dir_with_the_hlnd_engine_is_native(self):
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "svencoop.exe"), "wb").close()
+            open(os.path.join(d, "GoldSrcRenderFactory.dll"), "wb").close()
+            target, reason = resolve_target(d)
+            self.assertIsNone(reason)
+            self.assertTrue(target.native)
+            self.assertEqual(os.path.join(d, "svencoop", "halflifecli"), plugin_config_dir(target))
 
     def test_sven_explicit_dir_without_the_marker_fails(self):
         with tempfile.TemporaryDirectory() as d:

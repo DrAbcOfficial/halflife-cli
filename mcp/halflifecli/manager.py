@@ -24,6 +24,7 @@ from game_process import (
     EXIT_CODE_GRACE_S,
     EXIT_CONFIRM_S,
     IMAGE_EXTENSIONS,
+    NATIVE_ARG,
     QUIT_TIMEOUT_S,
     GameExitedError,
     GameProcess,
@@ -333,10 +334,8 @@ class Manager:
             target, reason = resolve_target(game_dir, appid, mod)
             if target is None:
                 raise ToolError(f"no game directory resolved ({reason})")
-            if any(arg.lower() == "-hlcli" for arg in extra_args):
+            if any(arg.lower() == NATIVE_ARG for arg in extra_args):
                 target = dataclasses.replace(target, native=True)
-            elif target.native:
-                extra_args = [*extra_args, "-hlcli"]
             proc = GameProcess(build_game_argv(target, extra_args), cwd=target.directory)
             proc.start()
             try:
