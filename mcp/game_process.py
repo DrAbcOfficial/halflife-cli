@@ -34,6 +34,8 @@ PORT_FILE_NAME = "halflifecli.port"
 # -redirect_fatalerror_to_log makes MetaHookSv write a fatalerror-<datetime>-<pid>.log
 # beside the launcher instead of showing a dialog, so a crash stays diagnosable.
 FORCED_ARGS = ("-windowed", "-novid", "-redirect_fatalerror_to_log")
+# Turns on the halflife-cli built into an HLND engine (native targets).
+NATIVE_ARG = "-hlcli"
 # SvEngine caps connectionless UDP packets per source IP (defaults 3/s, 30/s
 # global, 60 s window). Each native UDP RCON command costs two packets (the
 # challenge and the command), so dense command bursts drop the challenge and a
@@ -241,14 +243,17 @@ def build_game_argv(target, extra_args=()):
     drops it rather than duplicating the flag. The forced cvars come before
     extra_args, so a caller passing its own `+max_queries_sec ...` follows the
     default and wins as the later assignment. A bare game root means the Sven
-    default launcher with no launcher-specific arguments.
+    default launcher with no launcher-specific arguments. A native target also
+    gets NATIVE_ARG, which turns on the engine's built-in halflife-cli.
     """
     if isinstance(target, GameTarget):
         launcher, launch_args = target.launcher_path, list(target.launch_args)
     else:
         launcher, launch_args = os.path.join(target, EXECUTABLE_NAME), []
-    extra = [arg for arg in extra_args if arg.lower() not in FORCED_ARGS]
-    return [launcher, *launch_args, *FORCED_ARGS, *FORCED_CVARS, *extra]
+    native = isinstance(target, GameTarget) and target.native
+    forced = (*FORCED_ARGS, NATIVE_ARG) if native else FORCED_ARGS
+    extra = [arg for arg in extra_args if arg.lower() not in forced]
+    return [launcher, *launch_args, *forced, *FORCED_CVARS, *extra]
 
 
 def _kill_on_close_job(pid):
